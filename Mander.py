@@ -86,10 +86,11 @@ class Mander():
 		:return:核心混凝土抗压强度(MPa)、核心混凝土抗压强度对应的应变、核心混凝土极限应变
 		"""
 		de = d - 2*coverThick - ds
+		s_clear = s - ds
 		if hoop=='Circular':
-			ke = (1 - 0.5*s / de) ** 2 / (1 - roucc)
+			ke = (1 - 0.5*s_clear / de) ** 2 / (1 - roucc)
 		elif hoop=='Spiral':
-			ke = (1 - 0.5*s / de) / (1 - roucc)
+			ke = (1 - 0.5*s_clear / de) / (1 - roucc)
 		rous = 3.14159*ds**2/(de*s)
 		fle = 0.5*ke*rous*fyh
 		fcc = fco*(-1.254+2.254*math.sqrt(1+7.94*fle/fco)-2*fle/fco)
@@ -116,8 +117,9 @@ class Mander():
 		"""
 		lxe = lx - 2*coverThick-dst
 		lye = ly - 2*coverThick-dst
-		nsl = 2*(lxe+lye-4*dsl)*sl #绕截面一圈需要布置的纵筋数
-		ke = (1-nsl*sl**2/6)*(1-0.5*st/lxe)*(1-0.5*st/lye)/(1-roucc)
+		s_clear = st - dst
+		nsl = round(2*(lxe+lye-4*dsl)/sl) #绕截面一圈需要布置的纵筋数
+		ke = (1-nsl*sl**2/6/lxe/lye)*(1-0.5*st/lxe)*(1-0.5*st/lye)/(1-roucc)
 		flxe = ke * roux * fyh
 		flye = ke * rouy * fyh
 		fcc = fco *self.confinedStrengthRatio(flxe/fco, flye/fco)
