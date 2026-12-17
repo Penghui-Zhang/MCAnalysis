@@ -232,7 +232,8 @@ class MC():
 		print('maxM, maxe：',momentMaxMoment,momentMaxCurvature)
 
 		#计算等效屈服弯矩和曲率
-		totArea=np.trapz(sectMoment[:crackIndex], sectCurvature[:crackIndex])
+		trapezoid = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+		totArea = trapezoid(sectMoment[:crackIndex], sectCurvature[:crackIndex])
 		barYieldX=barYieldCurvature
 		barYieldY=barYieldMoment
 		tanXY=barYieldY/barYieldX
