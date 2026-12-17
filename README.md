@@ -15,7 +15,6 @@ Zhang P, Zhou L, Guo J, Wang Z. Strut‐and‐tie model for column‐to‐drille
 ## Tutorials 
 1. download the zip file.
 2. download gmsh.exe ([download gmsh](https://gmsh.info/)) that satifies your operation system,and put gmsh.exe to your unzip file in step 1. 
-3. confirm the openseespy, matplotlib, numpy, pygmesh (Version 6.1.0) are instelled.
 
 The followings are some basic examples, and you can also find them in the download files.
 
