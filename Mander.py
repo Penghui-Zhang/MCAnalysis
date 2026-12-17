@@ -119,7 +119,7 @@ class Mander():
 		lye = ly - 2*coverThick-dst
 		s_clear = st - dst
 		nsl = round(2*(lxe+lye-4*dsl)/sl) #绕截面一圈需要布置的纵筋数
-		ke = (1-nsl*sl**2/6/lxe/lye)*(1-0.5*st/lxe)*(1-0.5*st/lye)/(1-roucc)
+		ke = (1-nsl*s_clear**2/6/lxe/lye)*(1-0.5*st/lxe)*(1-0.5*st/lye)/(1-roucc)
 		flxe = ke * roux * fyh
 		flye = ke * rouy * fyh
 		fcc = fco *self.confinedStrengthRatio(flxe/fco, flye/fco)
