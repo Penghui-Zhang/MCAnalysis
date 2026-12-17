@@ -12,7 +12,7 @@ from scipy.linalg import solve
 import math
 import time
 import pygmsh
-import meshio
+import gmsh
 import matplotlib.tri as tri
 from pointInPolygon import is_in_2d_polygon
 ########################################################################################################################
@@ -120,23 +120,18 @@ class CircleSection():
         Output: coreFiberInfo:core concrete fiber elment informaiton [(xc1,yc1,area1),(xc2,yc2,area2)]
         """
         outDiameterNew = self.outDiameter - self.coverThick * 2.0
-        if self.innerDiameter != None:
-            innerDiameterNew = self.innerDiameter + self.coverThick * 2.0
-            geom = pygmsh.opencascade.Geometry()
-            diskOut = geom.add_disk([0.0, 0.0, 0.0], outDiameterNew/2.0, radius1=None, char_length=eleSize)
-            diskInner = geom.add_disk([0.0,0.0, 0.0], innerDiameterNew/2.0, radius1=None, char_length=eleSize)
-            geom.boolean_difference([diskOut], [diskInner])
-            mesh = pygmsh.generate_mesh(geom)
-            points=mesh.points
-            triangles=mesh.cells[-1].data
-            coreFiberInfo = self._triEleInfo(points, triangles)
-        else:
-            geom = pygmsh.opencascade.Geometry()
-            disk = geom.add_disk([0.0, 0.0, 0.0], outDiameterNew / 2.0, radius1=None, char_length=eleSize)
-            mesh = pygmsh.generate_mesh(geom)
-            points = mesh.points
-            triangles = mesh.cells[-1].data
-            coreFiberInfo = self._triEleInfo(points, triangles)
+        with pygmsh.occ.Geometry() as geom:
+            gmsh.option.setNumber("Mesh.CharacteristicLengthMin", eleSize)
+            gmsh.option.setNumber("Mesh.CharacteristicLengthMax", eleSize)
+            diskOut = geom.add_disk([0.0, 0.0, 0.0], outDiameterNew / 2.0)
+            if self.innerDiameter is not None:
+                innerDiameterNew = self.innerDiameter + self.coverThick * 2.0
+                diskInner = geom.add_disk([0.0, 0.0, 0.0], innerDiameterNew / 2.0)
+                geom.boolean_difference(diskOut, diskInner)
+            mesh = geom.generate_mesh(dim=2)
+        points = mesh.points
+        triangles = mesh.get_cells_type("triangle")
+        coreFiberInfo = self._triEleInfo(points, triangles)
         return coreFiberInfo,points,triangles
     ####################################################
     def _coverDivide(self, coverSize, pos="out"):
@@ -565,28 +560,20 @@ class PolygonSection():
         Output:
             triEleInfoList: core fiber infomation [(xc1,yc1,area1),(xc2,yc2,area2)]
         """
-        triEleInfoList = None
-        outNOdeList=[[outLineList[i1][0],outLineList[i1][1],0] for i1 in range(len(outLineList))]
-
-        if inLineList == None:
-            geom = pygmsh.opencascade.Geometry()
-            geom.add_polygon(outNOdeList,lcar=eleSize)
-            mesh = pygmsh.generate_mesh(geom)
-            points = mesh.points
-            triangles = mesh.cells[-1].data
-            triEleInfoList = self._triEleInfo(points, triangles)
-        else:
-            geom=pygmsh.opencascade.Geometry()
-            outPolygon=geom.add_polygon(outNOdeList, lcar=eleSize)
-            for eachInnerList in inLineList:
-                inNodeList = [[eachInnerList[i2][0], eachInnerList[i2][1], 0] for i2 in range(len(eachInnerList))]
-                inPolygon=geom.add_polygon(inNodeList, lcar=eleSize)
-                differencePolygon=geom.boolean_difference([outPolygon],[inPolygon])
-                outPolygon=differencePolygon
-            mesh = pygmsh.generate_mesh(geom)
-            points = mesh.points
-            triangles = mesh.cells[-1].data
-            triEleInfoList = self._triEleInfo(points, triangles)
+        outNodeList = [[x, y, 0] for x, y in outLineList]
+        with pygmsh.occ.Geometry() as geom:
+            gmsh.option.setNumber("Mesh.CharacteristicLengthMin", eleSize)
+            gmsh.option.setNumber("Mesh.CharacteristicLengthMax", eleSize)
+            outPolygon = geom.add_polygon(outNodeList)
+            if inLineList is not None:
+                for innerList in inLineList:
+                    innerNodes = [[x, y, 0] for x, y in innerList]
+                    innerPolygon = geom.add_polygon(innerNodes)
+                    outPolygon = geom.boolean_difference(outPolygon, innerPolygon)
+            mesh = geom.generate_mesh(dim=2)
+        points = mesh.points
+        triangles = mesh.get_cells_type("triangle")
+        triEleInfoList = self._triEleInfo(points, triangles)
         return triEleInfoList,points,triangles
     ####################################################
     def _coverDivide(self, outNodeDict, inNodeDict, eleDict, eleSize, coverThick):
@@ -752,7 +739,7 @@ class PolygonSection():
             nEle = int(length / barDist)
             lineBarCoorList = []
             lineBarCoorList.append((nodeIx, nodeIy))
-            for i2 in range(1, nEle):
+            for i2 in range(1, nEle+1):
                 outxi = ((nEle - i2) * nodeIx + i2 * nodeJx) / nEle  # n等分点公式
                 outyi = ((nEle - i2) * nodeIy + i2 * nodeJy) / nEle
                 lineBarCoorList.append((outxi, outyi))
